@@ -27,6 +27,7 @@ class User extends Authenticatable
         'password',
         'role',
         'reputation',
+        'is_ban',
     ];
 
     /**
@@ -54,7 +55,9 @@ class User extends Authenticatable
 
     public function colocations()
     {
-        return $this->belongsToMany(Colocation::class);
+        return $this->belongsToMany(Colocation::class, 'colocation_users')
+                    ->withPivot(['amount', 'entry_date', 'exit_date'])
+                    ->withTimestamps();
     }
 
     public function expenses()

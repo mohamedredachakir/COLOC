@@ -24,8 +24,8 @@ class ExpenseController extends Controller
     public function create()
     {
         $categories = Category::all();
-        $expenses = Expense::all();
-        return view('expense.create', compact('expenses'));
+        $colocations = \App\Models\Colocation::whereHas('users', fn($q) => $q->where('user_id', auth()->id()))->get();
+        return view('expense.create', compact('categories', 'colocations'));
     }
 
     /**
@@ -50,13 +50,19 @@ class ExpenseController extends Controller
             'expense_date' => now(),
         ]);
 
-        $rowMembers = ColocationUser::where('colocation_id', $request->colocation_id)->count();
-        $amount = $request->amount / $rowMembers;
-        ColocationUser::where('colocation_id', $request->colocation_id)->update([
-            'amount' => ColocationUser::where('colocation_id', $request->colocation_id)->amount() - $amount,
+        $rowMembers = \App\Models\ColocationUser::where('colocation_id', $request->colocation_id)->count();
+        $amountPerMember = $request->amount / max($rowMembers, 1);
+        \App\Models\ColocationUser::where('colocation_id', $request->colocation_id)->update([
+            'amount' => \DB::raw("amount - $amountPerMember"),
         ]);
-
         
+        // Crediting the person who paid the full amount
+        \App\Models\ColocationUser::where('colocation_id', $request->colocation_id)
+            ->where('user_id', $request->user_id)
+            ->update([
+                'amount' => \DB::raw("amount + $request->amount"),
+            ]);
+
         return redirect()->route('expense.index');
     }
 
@@ -75,7 +81,12 @@ class ExpenseController extends Controller
     public function edit(string $id)
     {
         $expense = Expense::findOrFail($id);
-        return view('expense.edit', compact('expense'));
+        if($expense->user_id != auth()->user()->id){
+            return back()->with('error', 'You are not authorized to edit this expense.');
+        }
+        $categories = Category::all();
+
+        return view('expense.edit', compact('expense', 'categories'));
     }
 
     /**
@@ -108,6 +119,9 @@ class ExpenseController extends Controller
     public function destroy(string $id)
     {
         $expense = Expense::findOrFail($id);
+        if($expense->user_id != auth()->user()->id){
+            return back()->with('error', 'You are not authorized to delete this expense.');
+        }
         $expense->delete();
         return redirect()->route('expense.index');
     }

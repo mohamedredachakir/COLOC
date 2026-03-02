@@ -18,7 +18,9 @@ class Colocation extends Model
 
     public function users()
     {
-        return $this->hasMany(User::class);
+        return $this->belongsToMany(User::class, 'colocation_users')
+                    ->withPivot(['amount', 'entry_date', 'exit_date'])
+                    ->withTimestamps();
     }
 
     public function expenses()

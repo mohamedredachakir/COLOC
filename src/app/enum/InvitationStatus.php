@@ -2,7 +2,7 @@
 
 namespace App\enum;
 
-enum IvitationStatus: string
+enum InvitationStatus: string
 {
     case PENDING = 'pending';
     case ACCEPTED = 'accepted';

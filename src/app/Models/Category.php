@@ -12,7 +12,7 @@ class Category extends Model
         'colocation_id',
     ];
 
-    public function colocations()
+    public function colocation()
     {
         return $this->belongsTo(Colocation::class);
     }

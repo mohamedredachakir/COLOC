@@ -25,8 +25,8 @@ class PaymentController extends Controller
      */
     public function create()
     {
-        $payments = Payment::all();
-        return view('payment.create', compact('payments'));
+        $colocations = \App\Models\Colocation::whereHas('users', fn($q) => $q->where('user_id', auth()->id()))->get();
+        return view('payment.create', compact('colocations'));
     }
 
     /**
@@ -47,10 +47,9 @@ class PaymentController extends Controller
             'payment_date' => now(),
         ]);
 
-        $amount = ColocationUser::where('user_id', auth()->user()->id)->where('colocation_id', $colocation->id)->amount();
-        ColocationUser::where('user_id', auth()->user()->id)->where('colocation_id', $colocation->id)->update([
-            'amount' => $amount + $request->amount,
-        ]);
+        ColocationUser::where('user_id', auth()->user()->id)
+            ->where('colocation_id', $request->colocation_id)
+            ->increment('amount', $request->amount);
         return redirect()->route('payment.index');
     }
 
@@ -69,6 +68,9 @@ class PaymentController extends Controller
     public function edit(string $id)
     {
         $payment = Payment::findOrFail($id);
+        if($payment->user_id != auth()->user()->id){
+            return back()->with('error', 'You are not authorized to edit this payment.');
+        }
         return view('payment.edit', compact('payment'));
     }
 
@@ -91,10 +93,9 @@ class PaymentController extends Controller
             'payment_date' => now(),
         ]);
 
-        $amount = ColocationUser::where('user_id', auth()->user()->id)->where('colocation_id', $colocation->id)->amount();
-        ColocationUser::where('user_id', auth()->user()->id)->where('colocation_id', $colocation->id)->update([
-            'amount' => $amount + $request->amount,
-        ]);
+        ColocationUser::where('user_id', auth()->user()->id)
+            ->where('colocation_id', $request->colocation_id)
+            ->increment('amount', $request->amount);
         return redirect()->route('payment.index');
     }
 
@@ -104,6 +105,9 @@ class PaymentController extends Controller
     public function destroy(string $id)
     {
         $payment = Payment::findOrFail($id);
+        if($payment->user_id != auth()->user()->id){
+            return back()->with('error', 'You are not authorized to delete this payment.');
+        }
         $payment->delete();
         return redirect()->route('payment.index');
     }

@@ -26,6 +26,10 @@ class ColocationController extends Controller
     public function create()
     {
         $user = auth()->user();
+        $checkuser = ColocationUser::where('user_id', $user->id)->exists();
+        if($checkuser){
+            return back()->with('error', 'You are already a member of a colocation.');
+        }
         $colocations = ColocationUser::where('user_id', $user->id)->get();
         return view('colocation.create', compact('colocations'));
     }
@@ -51,7 +55,11 @@ class ColocationController extends Controller
             'entry_date' => now(),
             'exit_date' => null,
         ]);
-        return redirect()->route('colocation.index');
+
+        User::where('id', auth()->user()->id)->update([
+            'role' => 'owner',
+        ]);
+        return redirect()->route('colocation.index')->with('success', 'Colocation created successfully!');
     }
 
     /**
@@ -94,27 +102,37 @@ class ColocationController extends Controller
     {
         $colocation = Colocation::findOrFail($id);
         $colocation->delete();
+        User::where('id', auth()->user()->id)->update([
+            'role' => 'user',
+        ]);
         return redirect()->route('colocation.index');
     }
 
     public function leave(string $id)
     {
         $colocation = Colocation::findOrFail($id);
-        $amount = ColocationUser::where('user_id', auth()->user()->id)->where('colocation_id', $colocation->id)->amount();
+        $amount = ColocationUser::where('user_id', auth()->user()->id)->where('colocation_id', $colocation->id)->value('amount');
 
         if($amount < 0){
             User::where('id', auth()->user()->id)->update([
                 'reputation' => auth()->user()->reputation - 1,
             ]);
+            User::where('id', auth()->user()->id)->update([
+                'role' => 'user',
+            ]);
+            ColocationUser::where('user_id', auth()->user()->id)->where('colocation_id', $colocation->id)->delete();
         }
 
-        if($amount > 0){
+        else if($amount > 0){
             User::where('id', auth()->user()->id)->update([
                 'reputation' => auth()->user()->reputation + 1,
             ]);
+            User::where('id', auth()->user()->id)->update([
+                'role' => 'user',
+            ]);
+            ColocationUser::where('user_id', auth()->user()->id)->where('colocation_id', $colocation->id)->delete();
         }
-        
-        ColocationUser::where('user_id', auth()->user()->id)->where('colocation_id', $colocation->id)->delete();
+
           
         return redirect()->route('colocation.index');
     }

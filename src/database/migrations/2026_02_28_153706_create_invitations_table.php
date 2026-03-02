@@ -3,7 +3,7 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use App\enum\IvitationStatus;
+use App\enum\InvitationStatus;
 
 return new class extends Migration
 {
@@ -16,8 +16,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('colocation_id')->constrained('colocations')->cascadeOnDelete();
             $table->foreignId('sender_id')->constrained('users')->cascadeOnDelete();
-            $table->foreignId('reciever_id')->constrained('users')->cascadeOnDelete();
-            $table->enum('status', [IvitationStatus::PENDING, IvitationStatus::ACCEPTED, IvitationStatus::REJECTED])->default(IvitationStatus::PENDING);
+            $table->foreignId('receiver_id')->constrained('users')->cascadeOnDelete();
+            $table->enum('status', [InvitationStatus::PENDING, InvitationStatus::ACCEPTED, InvitationStatus::REJECTED])->default(InvitationStatus::PENDING);
             $table->string('token');
             $table->timestamps();
         });
